@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import * as crypto from 'node:crypto';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -95,6 +96,16 @@ function validateAndCopy() {
 
   const destPath = path.join(outputDir, 'entry.png');
   fs.copyFileSync(imagePath, destPath);
+
+  const sourceHash = crypto.createHash('sha256').update(buffer).digest('hex');
+  const destBuffer = fs.readFileSync(destPath);
+  const destHash = crypto.createHash('sha256').update(destBuffer).digest('hex');
+
+  if (sourceHash !== destHash) {
+    console.error(`Error: Integrity check failed. SHA-256 mismatch between source (${sourceHash}) and destination (${destHash}).`);
+    process.exit(1);
+  }
+
   console.log(`Successfully validated and copied entry.png to ${destPath}`);
 }
 
